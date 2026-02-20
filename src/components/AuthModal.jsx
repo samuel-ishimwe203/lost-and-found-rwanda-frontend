@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
+export default function AuthModal({ isOpen, mode, onClose }) {
   const { login, register } = useAuth();
   const [currentMode, setCurrentMode] = useState(mode);
   const [role, setRole] = useState("loser");
+  const [resetMethod, setResetMethod] = useState("email");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -18,23 +19,34 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
     password: "",
     confirmPassword: ""
   });
+  const [forgotData, setForgotData] = useState({ email: "", phone: "" });
 
+  // Reset form when mode changes
   useEffect(() => {
     setCurrentMode(mode);
     setError("");
-  }, [mode]);
+    setLoginData({ email: "", password: "" });
+    setRegisterData({
+      full_name: "",
+      email: "",
+      phone_number: "",
+      password: "",
+      confirmPassword: ""
+    });
+    setForgotData({ email: "", phone: "" });
+    setRole("loser");
+    setResetMethod("email");
+  }, [mode, isOpen]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError("");
     
-    // Validate fields
     if (!loginData.email || !loginData.password) {
       setError("Please enter both email and password.");
       return;
     }
     
-    // Validate email format
     const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(loginData.email)) {
       setError("Please provide a valid email address.");
@@ -44,24 +56,11 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
     setLoading(true);
     
     try {
-      const response = await login(loginData);
-      const userRole = response.user.role;
-      
+      await login(loginData);
       onClose();
-      
-      if (onLoginSuccess) {
-        onLoginSuccess(userRole);
-      }
-      
-      const dashboardMap = {
-        'loser': '/lost-dashboard',
-        'finder': '/found-dashboard',
-        'police': '/police-dashboard',
-        'admin': '/admin-dashboard'
-      };
-      
-      navigate(dashboardMap[userRole] || '/');
+        navigate('/dashboard');
     } catch (err) {
+      console.log(err)
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
@@ -70,46 +69,38 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-     
-    
     setError("");
     
-    // Validate all fields are filled
     if (!registerData.full_name || !registerData.email || !registerData.password || !registerData.confirmPassword) {
       setError("Please fill in all required fields.");
       return;
     }
     
-    // Validate full name
     if (registerData.full_name.trim().length < 2) {
       setError("Please enter your full name (at least 2 characters).");
       return;
     }
     
-    // Validate email format
     const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(registerData.email)) {
-      setError("Please provide a valid email address (e.g., name@gmail.com).");
+      setError("Please provide a valid email address.");
       return;
     }
     
-    // Validate email domain
     const validDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'protonmail.com', 'lostandfound.rw'];
     const emailDomain = registerData.email.split('@')[1]?.toLowerCase();
     if (!validDomains.includes(emailDomain)) {
-      setError("Please use a valid email provider (Gmail, Yahoo, Outlook, Hotmail, iCloud, ProtonMail).");
+      setError("Please use a valid email provider (Gmail, Yahoo, Outlook, etc.).");
       return;
     }
     
-    // Validate password length
     if (registerData.password.length < 6) {
       setError("Password must be at least 6 characters long.");
       return;
     }
     
-    // Validate passwords match
     if (registerData.password !== registerData.confirmPassword) {
-      setError("Passwords do not match. Please check and try again.");
+      setError("Passwords do not match.");
       return;
     }
 
@@ -126,11 +117,42 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
       };
 
       await register(userData);
+      setError("");
       setCurrentMode("login");
+      setRegisterData({
+        full_name: "",
+        email: "",
+        phone_number: "",
+        password: "",
+        confirmPassword: ""
+      });
     } catch (err) {
-      console.error('Registration error:', err);
-      console.error('Error response:', err.response);
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    
+    const value = resetMethod === "email" ? forgotData.email : forgotData.phone;
+    if (!value) {
+      setError(`Please enter your ${resetMethod === "email" ? "email" : "phone number"}.`);
+      return;
+    }
+    
+    setLoading(true);
+    
+    try {
+      // Add your forgot password API call here
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      setError("");
+      setCurrentMode("login");
+      alert(`Reset code sent to your ${resetMethod === "email" ? "email" : "phone"}`);
+    } catch (err) {
+      setError("Failed to send reset code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -139,8 +161,8 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white w-full max-w-md rounded-xl shadow-lg p-8 relative max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+      <div className="bg-white w-full max-w-md rounded-xl shadow-lg p-8 relative max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
 
         <button
           onClick={onClose}
@@ -153,11 +175,13 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
         <h2 className="text-2xl font-bold text-center text-green-700 mb-2">
           {currentMode === "login" && "Welcome Back"}
           {currentMode === "register" && "Create Account"}
+          {currentMode === "forgot" && "Reset Password"}
         </h2>
 
         <p className="text-center text-gray-500 mb-6">
           {currentMode === "login" && "Login to continue"}
           {currentMode === "register" && "Register to report or find items"}
+          {currentMode === "forgot" && "We'll send you a reset code"}
         </p>
 
         {error && (
@@ -173,7 +197,7 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Email"
               value={loginData.email}
               onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
               disabled={loading}
             />
@@ -183,22 +207,25 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Password"
               value={loginData.password}
               onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
 
             <button
               type="submit"
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700"
+              disabled={loading}
+              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Login
+              {loading ? "Loading..." : "Login"}
             </button>
 
             <div className="flex justify-between text-sm mt-2">
               <button
                 type="button"
                 onClick={() => setCurrentMode("forgot")}
-                className="text-green-700 font-semibold"
+                className="text-green-700 font-semibold hover:underline"
+                disabled={loading}
               >
                 Forgot password?
               </button>
@@ -206,7 +233,8 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setCurrentMode("register")}
-                className="text-green-700 font-semibold"
+                className="text-green-700 font-semibold hover:underline"
+                disabled={loading}
               >
                 Register
               </button>
@@ -214,11 +242,9 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
           </form>
         )}
 
-        {/* ================= REGISTER ================= */}
         {currentMode === "register" && (
           <form onSubmit={handleRegisterSubmit} className="space-y-4">
 
-            {/* 🔹 ROLE SELECTION (NEW, SIMPLE, CLEAN) */}
             <div className="space-y-2">
               <p className="text-sm font-semibold text-gray-600">
                 Register as:
@@ -228,10 +254,11 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
                 <button
                   type="button"
                   onClick={() => setRole("loser")}
-                  className={`px-4 py-2 rounded-lg border ${
+                  disabled={loading}
+                  className={`px-4 py-2 rounded-lg border transition ${
                     role === "loser"
-                      ? "bg-green-600 text-white"
-                      : "bg-white"
+                      ? "bg-green-600 text-white border-green-600"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                   }`}
                 >
                   I Lost an Item
@@ -240,10 +267,11 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
                 <button
                   type="button"
                   onClick={() => setRole("finder")}
-                  className={`px-4 py-2 rounded-lg border ${
+                  disabled={loading}
+                  className={`px-4 py-2 rounded-lg border transition ${
                     role === "finder"
-                      ? "bg-green-600 text-white"
-                      : "bg-white"
+                      ? "bg-green-600 text-white border-green-600"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                   }`}
                 >
                   I Found an Item
@@ -267,8 +295,9 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Full Name"
               value={registerData.full_name}
               onChange={(e) => setRegisterData({ ...registerData, full_name: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
 
             <input
@@ -276,8 +305,9 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Email"
               value={registerData.email}
               onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
 
             <input
@@ -285,8 +315,9 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Phone Number (e.g., +250788123456)"
               value={registerData.phone_number}
               onChange={(e) => setRegisterData({ ...registerData, phone_number: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
 
             <input
@@ -294,8 +325,9 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Password (min 6 characters)"
               value={registerData.password}
               onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
 
             <input
@@ -303,18 +335,17 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               placeholder="Confirm Password"
               value={registerData.confirmPassword}
               onChange={(e) => setRegisterData({ ...registerData, confirmPassword: e.target.value })}
-              className="w-full border px-4 py-3 rounded-lg"
+              className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
               required
+              disabled={loading}
             />
-
-            {/* Hidden role field (for backend later) */}
-            <input type="hidden" value={role} />
 
             <button
               type="submit"
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700"
+              disabled={loading}
+              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Register
+              {loading ? "Registering..." : "Register"}
             </button>
 
             <div className="text-center text-sm">
@@ -322,7 +353,8 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setCurrentMode("login")}
-                className="text-green-700 font-semibold"
+                className="text-green-700 font-semibold hover:underline"
+                disabled={loading}
               >
                 Login
               </button>
@@ -330,19 +362,18 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
           </form>
         )}
 
-        {/* ================= FORGOT PASSWORD ================= */}
         {currentMode === "forgot" && (
-          <form className="space-y-4">
+          <form onSubmit={handleForgotSubmit} className="space-y-4">
 
-            {/* Method switch */}
             <div className="flex gap-4 justify-center mb-2">
               <button
                 type="button"
                 onClick={() => setResetMethod("email")}
-                className={`px-4 py-2 rounded-lg border ${
+                disabled={loading}
+                className={`px-4 py-2 rounded-lg border transition ${
                   resetMethod === "email"
-                    ? "bg-green-600 text-white"
-                    : "bg-white"
+                    ? "bg-green-600 text-white border-green-600"
+                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                 }`}
               >
                 Email
@@ -351,10 +382,11 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setResetMethod("phone")}
-                className={`px-4 py-2 rounded-lg border ${
+                disabled={loading}
+                className={`px-4 py-2 rounded-lg border transition ${
                   resetMethod === "phone"
-                    ? "bg-green-600 text-white"
-                    : "bg-white"
+                    ? "bg-green-600 text-white border-green-600"
+                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                 }`}
               >
                 Phone
@@ -365,21 +397,30 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               <input
                 type="email"
                 placeholder="Enter your email"
-                className="w-full border px-4 py-3 rounded-lg"
+                value={forgotData.email}
+                onChange={(e) => setForgotData({ ...forgotData, email: e.target.value })}
+                className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                required
+                disabled={loading}
               />
             ) : (
               <input
                 type="tel"
                 placeholder="Enter your phone number"
-                className="w-full border px-4 py-3 rounded-lg"
+                value={forgotData.phone}
+                onChange={(e) => setForgotData({ ...forgotData, phone: e.target.value })}
+                className="w-full border px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                required
+                disabled={loading}
               />
             )}
 
             <button
               type="submit"
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700"
+              disabled={loading}
+              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Send Reset Code
+              {loading ? "Sending..." : "Send Reset Code"}
             </button>
 
             <div className="text-center text-sm">
@@ -387,7 +428,8 @@ export default function AuthModal({ isOpen, mode, onClose, onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setCurrentMode("login")}
-                className="text-green-700 font-semibold"
+                className="text-green-700 font-semibold hover:underline"
+                disabled={loading}
               >
                 Back to Login
               </button>
