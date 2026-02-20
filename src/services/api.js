@@ -4,8 +4,6 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 const apiClient = axios.create({
   baseURL: API_URL,
-  // Removed the strict 'Content-Type': 'application/json' to allow 
-  // Axios to automatically detect FormData and set boundaries
 })
 
 apiClient.interceptors.request.use(
@@ -23,7 +21,9 @@ apiClient.interceptors.request.use(
 )
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    return response.data
+  },
   (error) => {
     if (error.response?.status === 401) {
       console.error('Unauthorized - Token might be invalid or expired')
@@ -33,5 +33,3 @@ apiClient.interceptors.response.use(
 )
 
 export default apiClient
-
-
