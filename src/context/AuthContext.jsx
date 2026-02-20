@@ -1,84 +1,57 @@
+// context/AuthContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react'
-import { authService } from '../services/auth.service'
+import { useAuthStore } from '../store'
 
 const AuthContext = createContext()
 
 export { AuthContext }
 
 export function AuthProvider({ children }) {
+  const authStore = useAuthStore()
+  
+  // Local state to match existing interface
   const [user, setUser] = useState(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [loading, setLoading] = useState(true)
 
-  // Check if user is already logged in on mount
+  // Sync with store on mount
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('token')
-      const storedUser = localStorage.getItem('user')
-      
-      if (token && storedUser) {
-        try {
-          // Try to parse stored user data
-          const parsedUser = JSON.parse(storedUser)
-          setUser(parsedUser)
+      try {
+        // Check if user exists in store
+        if (authStore.user && authStore.token) {
+          setUser(authStore.user)
           setIsAuthenticated(true)
           
-          // Optionally verify token is still valid
+          // Verify token
           try {
-            const response = await authService.getCurrentUser()
-            if (response && response.user) {
-              setUser(response.user)
-              localStorage.setItem('user', JSON.stringify(response.user))
-            }
+            await authStore.fetchCurrentUser()
           } catch (error) {
-            // If verification fails but we have stored data, keep using it
-            console.log('Could not verify user, using stored data')
+            console.log('Token verification failed, using stored data')
           }
-        } catch (error) {
-          console.error('Failed to parse stored user:', error)
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
+        } else {
           setUser(null)
           setIsAuthenticated(false)
         }
-      } else if (token) {
-        // Have token but no stored user, fetch from server
-        try {
-          const response = await authService.getCurrentUser()
-          if (response && response.user) {
-            setUser(response.user)
-            setIsAuthenticated(true)
-            localStorage.setItem('user', JSON.stringify(response.user))
-          } else {
-            localStorage.removeItem('token')
-            setUser(null)
-            setIsAuthenticated(false)
-          }
-        } catch (error) {
-          console.error('Failed to fetch user:', error)
-          if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-            localStorage.removeItem('token')
-            localStorage.removeItem('user')
-            setUser(null)
-            setIsAuthenticated(false)
-          }
-        }
-      }
-      setLoading(false)
+      } catch (error) {
+        console.error('Auth initialization error:', error)
+        setUser(null)
+        setIsAuthenticated(false)
+      } 
     }
+
     initAuth()
   }, [])
 
+  // Listen to store changes
+  useEffect(() => {
+    setUser(authStore.user)
+    setIsAuthenticated(!!authStore.token)
+  }, [authStore.user, authStore.token])
+
   const login = async (credentials) => {
     try {
-      const response = await authService.login(credentials)
-      if (response.data && response.data.user) {
-        setUser(response.data.user)
-        setIsAuthenticated(true)
-        localStorage.setItem('user', JSON.stringify(response.data.user))
-        localStorage.setItem('token', response.data.token)
-        return response.data
-      }
+      const response = await authStore.login(credentials)
+      return response.data
     } catch (error) {
       console.error('Login error:', error)
       throw error
@@ -87,40 +60,48 @@ export function AuthProvider({ children }) {
 
   const register = async (userData) => {
     try {
-      const response = await authService.register(userData)
-      if (response.data && response.data.user) {
-        // setUser(response.data.user)
-        // setIsAuthenticated(true)
-        // localStorage.setItem('token', response.data.token)
-        return response.data
-      }
+      const response = await authStore.register(userData)
+      return response
     } catch (error) {
       console.error('Registration error:', error)
       throw error
     }
   }
 
+  const registerPolice = async (policeData) => {
+    try {
+      const response = await authStore.registerPolice(policeData)
+      return response
+    } catch (error) {
+      console.error('Police registration error:', error)
+      throw error
+    }
+  }
+
   const logout = () => {
-    authService.logout()
-    setUser(null)
-    setIsAuthenticated(false)
-    localStorage.removeItem('user')
+    authStore.logout()
   }
 
   const updateUser = (updatedUser) => {
-    setUser(updatedUser)
-    localStorage.setItem('user', JSON.stringify(updatedUser))
+    authStore.updateUser(updatedUser)
+  }
+
+  const clearError = () => {
+    authStore.clearError()
   }
 
   return (
     <AuthContext.Provider value={{ 
-      user, 
-      isAuthenticated, 
-      loading,
+      user: authStore.user,
+      isAuthenticated: !!authStore.token,
+      loading: authStore.loading,
+      error: authStore.error,
       login, 
       logout,
       register,
-      updateUser
+      registerPolice,
+      updateUser,
+      clearError
     }}>
       {children}
     </AuthContext.Provider>
