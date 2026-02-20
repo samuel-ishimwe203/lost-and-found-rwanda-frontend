@@ -4,6 +4,7 @@ import { PostsContext } from "../../context/PostsContext";
 import { AuthContext } from "../../context/AuthContext";
 import SendMessageModal from "../../components/SendMessageModal";
 import { Bot, Camera, FileText, Folder, Image, MapPin, PartyPopper, Phone, Search, User, Mail, DollarSign, CheckCircle, ShieldAlert } from "lucide-react";
+import HeroSection from "../../components/HeroSection";
 
 export default function PublicHome() {
   const { allPosts, loading } = useContext(PostsContext);
@@ -41,36 +42,9 @@ export default function PublicHome() {
   return (
     <div className="w-full">
 
-      {/* ================= HERO SECTION ================= */}
-      <section className="bg-gradient-to-br from-green-800 via-green-700 to-emerald-600 text-white py-28 px-6 text-center">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight">
-          Helping Rwandans Recover Lost Items Faster
-        </h1>
-
-        <p className="max-w-3xl mx-auto text-lg md:text-xl text-green-100 mb-10">
-          A national digital platform connecting people who lost important
-          documents and items with those who found them — safely, securely,
-          and with dignity.
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-center gap-5">
-          {/* 🔹 SEARCH LOST ITEMS */}
-          <button
-            onClick={() => window.dispatchEvent(new Event("open-search"))}
-            className="bg-white text-green-700 px-8 py-4 rounded-xl font-semibold hover:bg-gray-100 transition"
-          >
-            Search Lost Items
-          </button>
-
-          {/* 🔹 REPORT LOST ITEM */}
-          <button
-            onClick={() => window.dispatchEvent(new Event("open-login"))}
-            className="border-2 border-white px-8 py-4 rounded-xl font-semibold hover:bg-white hover:text-green-700 transition"
-          >
-            Report Lost Item
-          </button>
-        </div>
-      </section>
+    {/* ================= HERO SECTION ================= */}
+    
+     <HeroSection/>
 
       {/* ================= HOW IT WORKS ================= */}
       <section
