@@ -1,0 +1,44 @@
+
+/* ================= LAYOUTS ================= */
+
+/* ================= PUBLIC PAGES ================= */
+import PublicHome from "./pages/PublicDashboard/PublicHome";
+import AllPostings from "./pages/PublicDashboard/AllPostings";
+
+import Register from "./pages/Auth/Register";
+import RegisterPolice from "./pages/Auth/RegisterPolice";
+import Login from "./pages/Auth/Login";
+
+/* ================= DASHBOARD PAGES ================= */
+// Common
+import Profile from "./pages/Dashboard/Profile";
+import Messages from "./pages/Dashboard/Messages";
+
+// Loser
+import LostHome from "./pages/Dashboard/LostHome";
+import MyPostings from "./pages/Dashboard/MyPostings";
+import CreatePost from "./pages/Dashboard/CreatePost";
+
+// Finder
+import FoundHome from "./pages/Dashboard/FoundHome";
+import MyFoundItems from "./pages/Dashboard/MyFoundItems";
+import PostFoundItem from "./pages/Dashboard/PostFoundItem";
+import FoundMatches from "./pages/Dashboard/FoundMatches";
+
+// Admin
+import AdminHome from "./pages/Dashboard/AdminHome";
+import SystemStats from "./pages/Dashboard/SystemStats";
+import ManageItems from "./pages/Dashboard/ManageItems";
+import ManageUsers from "./pages/Dashboard/ManageUsers";
+import ManagePoliceRegistrations from "./pages/Dashboard/ManagePoliceRegistrations";
+import Logs from "./pages/Dashboard/Logs";
+
+// Police
+import PoliceHome from "./pages/Dashboard/PoliceHome";
+import PostOfficialDocument from "./pages/Dashboard/PostOfficialDocument";
+import ManageClaims from "./pages/Dashboard/ManageClaims";
+import ReturnedDocuments from "./pages/Dashboard/ReturnedDocuments";
+
+/* ================= COMPONENTS ================= */
+import QAChat from "./components/QAChat";
+
